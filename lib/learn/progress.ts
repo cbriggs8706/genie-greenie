@@ -509,26 +509,6 @@ export async function lookupMicroskillStatusesByEmail(
 	return { emailNormalized, statuses }
 }
 
-export async function getCompletedMicroskillIdsForUser(userId: string) {
-	const admin = createAdminClient()
-	const { data, error } = await admin
-		.from('certificates')
-		.select('microskill_id')
-		.eq('user_id', userId)
-		.order('earned_at', { ascending: false })
-
-	if (error) throw new Error(error.message)
-
-	const ids = new Set<number>()
-	for (const row of data ?? []) {
-		if (typeof row.microskill_id === 'number') {
-			ids.add(row.microskill_id)
-		}
-	}
-
-	return Array.from(ids)
-}
-
 export type UserMicroskillBadge = {
 	microskillId: number
 	microskillSlug: string

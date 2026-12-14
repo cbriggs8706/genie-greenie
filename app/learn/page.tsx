@@ -1,7 +1,16 @@
 import { H1 } from '@/components/headings'
 import CatalogGrid from '@/components/learn/catalogGrid'
 
-export default function LearnPage() {
+import { connection } from 'next/server'
+import { loadCatalog } from '@/lib/learn/catalog'
+
+export default async function LearnPage() {
+	await connection()
+	const catalog = await loadCatalog().catch((error) => {
+		console.error('Unable to load microskills', error)
+		return null
+	})
+
 	return (
 		<div>
 			<H1>Micro Skill Training Series</H1>
@@ -19,7 +28,13 @@ export default function LearnPage() {
 				attainable. You&apos;ve got this! We&apos;re here to help!
 			</p>
 
-			<CatalogGrid />
+			{catalog ? (
+				<CatalogGrid {...catalog} />
+			) : (
+				<form action="/learn" role="alert" className="text-center font-inter text-sky-900">
+					We couldn’t load the microskills. <button type="submit" className="underline">Try again</button>
+				</form>
+			)}
 		</div>
 	)
 }

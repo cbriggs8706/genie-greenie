@@ -1,23 +1,11 @@
 import { NextResponse } from 'next/server'
-import { getMicroskillsForCatalog } from '@/lib/learn/public'
-import { createClient } from '@/lib/supabase/server'
-import { getCompletedMicroskillIdsForUser } from '@/lib/learn/progress'
+import { loadCatalog } from '@/lib/learn/catalog'
 
 export async function GET() {
 	try {
-		const microskills = await getMicroskillsForCatalog()
-		const supabase = await createClient()
-		const {
-			data: { user },
-		} = await supabase.auth.getUser()
-
-		const completedMicroskillIds = user
-			? await getCompletedMicroskillIdsForUser(user.id)
-			: []
-
-		return NextResponse.json({ microskills, completedMicroskillIds })
+		return NextResponse.json(await loadCatalog())
 	} catch (error) {
-		const message = error instanceof Error ? error.message : 'Unknown error'
-		return NextResponse.json({ error: message }, { status: 500 })
+		console.error('Unable to load microskills', error)
+		return NextResponse.json({ error: 'Unable to load microskills' }, { status: 500 })
 	}
 }

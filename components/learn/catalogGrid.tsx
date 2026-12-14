@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 type CatalogMicroskill = {
 	id: number
@@ -14,40 +14,15 @@ type CatalogMicroskill = {
 	estimatedDurationMinutes?: number
 }
 
-export default function CatalogGrid() {
-	const [microskills, setMicroskills] = useState<CatalogMicroskill[]>([])
-	const [completedMicroskillIds, setCompletedMicroskillIds] = useState<Set<number>>(
-		new Set()
-	)
-	const [loading, setLoading] = useState(true)
+export default function CatalogGrid({
+	microskills,
+	completedMicroskillIds: ids,
+}: {
+	microskills: CatalogMicroskill[]
+	completedMicroskillIds: number[]
+}) {
+	const completedMicroskillIds = useMemo(() => new Set(ids), [ids])
 	const [expandedComingSoon, setExpandedComingSoon] = useState<Record<string, boolean>>({})
-
-	useEffect(() => {
-		void fetch('/api/learn/catalog', { cache: 'no-store' })
-			.then((response) => response.json())
-			.then(
-				(payload: {
-					microskills?: CatalogMicroskill[]
-					completedMicroskillIds?: number[]
-					error?: string
-				}) => {
-				setMicroskills(Array.isArray(payload.microskills) ? payload.microskills : [])
-				setCompletedMicroskillIds(
-					new Set(
-						Array.isArray(payload.completedMicroskillIds)
-							? payload.completedMicroskillIds
-							: []
-					)
-				)
-				setLoading(false)
-				}
-			)
-			.catch(() => {
-				setMicroskills([])
-				setCompletedMicroskillIds(new Set())
-				setLoading(false)
-			})
-	}, [])
 
 	const grouped = useMemo(() => {
 		const map = new Map<string, CatalogMicroskill[]>()
@@ -63,7 +38,8 @@ export default function CatalogGrid() {
 	function formatUpdatedDate(value: string) {
 		const date = new Date(value)
 		if (Number.isNaN(date.getTime())) return 'Unknown'
-		return date.toLocaleDateString(undefined, {
+		return date.toLocaleDateString('en-US', {
+			timeZone: 'UTC',
 			year: 'numeric',
 			month: 'short',
 			day: 'numeric',
@@ -73,10 +49,6 @@ export default function CatalogGrid() {
 	function formatEstimatedMinutes(value: number | undefined) {
 		if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return '1 min'
 		return `${Math.max(1, Math.ceil(value))} min`
-	}
-
-	if (loading) {
-		return <p className="text-center font-inter text-sky-900">Loading microskills...</p>
 	}
 
 	if (grouped.length === 0) {
