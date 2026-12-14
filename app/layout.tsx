@@ -1,22 +1,12 @@
 import '../app/globals.css'
-import { Inter, Young_Serif } from 'next/font/google'
+import '@fontsource-variable/inter/index.css'
+import '@fontsource/young-serif/latin-400.css'
 import type { Metadata } from 'next'
 import Footer from '@/components/shared/Footer'
 import Nav from '@/components/shared/Nav'
 import BackgroundSVG from '@/components/shared/BackgroundSVG'
 import Script from 'next/script'
 import { Analytics } from '@vercel/analytics/react'
-
-const inter = Inter({
-	weight: ['400'],
-	subsets: ['latin'],
-	variable: '--inter',
-})
-const youngSerif = Young_Serif({
-	weight: ['400'],
-	subsets: ['latin'],
-	variable: '--young',
-})
 
 export const metadata: Metadata = {
 	title: 'Genie Greenie',
@@ -52,9 +42,7 @@ export default async function RootLayout({
 }) {
 	return (
 		<html lang="en">
-			<body
-				className={`${youngSerif.variable} ${inter.variable} font-inter bg-sky-100`}
-			>
+			<body className="font-inter bg-sky-100">
 				<Script
 					async
 					src="https://www.googletagmanager.com/gtag/js?id=G-YKG2VHXDPW"

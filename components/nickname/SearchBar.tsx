@@ -31,30 +31,34 @@ const SearchBar = ({ onSearch }: SearchBarProps) => {
 	const [skipSuggestions, setSkipSuggestions] = useState(false)
 
 	useEffect(() => {
-		if (skipSuggestions || input.length < 2) {
-			setSuggestions([])
-			return
-		}
+		if (skipSuggestions || input.length < 2) return
+
+		const controller = new AbortController()
 
 		const fetchSuggestions = async () => {
 			try {
 				const res = await fetch(
 					`https://nickname-api-er6p.onrender.com/autocomplete?q=${encodeURIComponent(
 						input
-					)}`
+					)}`,
+					{ signal: controller.signal }
 				)
 				if (res.ok) {
 					const data = await res.json()
-					setSuggestions(data)
+					if (!controller.signal.aborted) setSuggestions(data)
 				}
 			} catch (err) {
+				if (controller.signal.aborted) return
 				console.error('Autocomplete error:', err)
 				setSuggestions([])
 			}
 		}
 
 		const timeout = setTimeout(fetchSuggestions, 300)
-		return () => clearTimeout(timeout)
+		return () => {
+			clearTimeout(timeout)
+			controller.abort()
+		}
 	}, [input, skipSuggestions])
 
 	const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
@@ -78,6 +82,7 @@ const SearchBar = ({ onSearch }: SearchBarProps) => {
 					value={input}
 					onChange={(e) => {
 						setInput(e.target.value)
+						setSuggestions([])
 						setSkipSuggestions(false) // ✅ allow suggestions again
 					}}
 					placeholder="Enter a name or nickname..."
@@ -111,7 +116,7 @@ const SearchBar = ({ onSearch }: SearchBarProps) => {
 			>
 				{centuries.map((c) => (
 					<option key={c} value={c}>
-						{c === 'Any' ? 'Any Century' : `${c}th Century`}
+						{c === 'Any' ? 'Any Century' : c === '21' ? '21st Century' : `${c}th Century`}
 					</option>
 				))}
 			</select>

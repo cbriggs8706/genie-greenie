@@ -11,6 +11,13 @@ export type SearchFilters = {
 	region: string
 }
 
+type NameRecord = Pick<NicknameResult, 'nicknames' | 'century' | 'region'>
+type SearchMatch = NameRecord & { name: string; score?: number; sources?: string[] }
+type Suggestions = {
+	matches?: SearchMatch[]
+	suggestions?: { name: string; similarity: number }[]
+}
+
 const Nickname = () => {
 	const [filters, setFilters] = useState<SearchFilters | null>(null)
 	const [loading, setLoading] = useState(false)
@@ -62,10 +69,10 @@ const Nickname = () => {
 					const res = await fetch(
 						`https://nickname-api-er6p.onrender.com/filter?${queryParams.toString()}`
 					)
-					const data = await res.json()
+					const data: Record<string, NameRecord> = await res.json()
 
 					const results: NicknameResult[] = Object.entries(data).map(
-						([name, entry]: any) => ({
+						([name, entry]) => ({
 							name,
 							nicknames: entry.nicknames,
 							century: entry.century,
@@ -84,11 +91,11 @@ const Nickname = () => {
 						trimmedSearch
 					)}`
 				)
-				const data = await res.json()
+				const data: SearchMatch[] | Suggestions = await res.json()
 
 				// Soundex or direct matches return as array
-				if (Array.isArray(data) && data.length > 0) {
-					const results: NicknameResult[] = data.map((entry: any) => ({
+				if (Array.isArray(data)) {
+					const results: NicknameResult[] = data.map((entry) => ({
 						name: entry.name,
 						nicknames: entry.nicknames,
 						century: entry.century,
@@ -98,12 +105,13 @@ const Nickname = () => {
 					}))
 
 					const filtered = results.filter((r) => isMatch(filters, r))
+					setNoNicknamesFound(filtered.length === 0)
 					setResults(filtered)
 					return
 				}
 
 				// If exact suggestion, use /nicknames fallback
-				if (data.matches?.length === 0 && data.suggestions?.length > 0) {
+				if (data.matches?.length === 0 && data.suggestions?.length) {
 					const topSuggestion = data.suggestions[0]
 					if (
 						topSuggestion.similarity === 100 &&
@@ -134,7 +142,7 @@ const Nickname = () => {
 					setResults([])
 					setError(
 						`No exact matches. Did you mean: ${data.suggestions
-							.map((s: any) => s.name)
+							.map((s) => s.name)
 							.join(', ')}?`
 					)
 					return
@@ -143,8 +151,8 @@ const Nickname = () => {
 				// Nothing found
 				setNoNicknamesFound(true)
 				setResults([])
-			} catch (err: any) {
-				setError(err.message || 'Failed to fetch')
+			} catch (err) {
+				setError(err instanceof Error ? err.message : 'Failed to fetch')
 				setResults([])
 			} finally {
 				setLoading(false)

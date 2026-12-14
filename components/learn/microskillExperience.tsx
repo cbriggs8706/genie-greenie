@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createClient, supabaseConfigured } from '@/lib/supabase/client'
 
@@ -108,7 +109,22 @@ export default function MicroskillExperience({ microskill }: { microskill: Micro
 	const [notice, setNotice] = useState<string | null>(null)
 	const [quizScores, setQuizScores] = useState<Record<string, string>>({})
 	const [expandedLessonId, setExpandedLessonId] = useState<string | null>(null)
-	const [currentPath, setCurrentPath] = useState(`/learn/${microskill.slug}`)
+	const pathname = usePathname()
+	const query = useSearchParams().toString()
+	const currentPath = query ? `${pathname}?${query}` : pathname
+
+	const loadProgress = useCallback(async () => {
+		const response = await fetch(
+			`/api/learn/progress?microskillSlug=${encodeURIComponent(microskill.slug)}`,
+			{ cache: 'no-store' }
+		)
+		if (!response.ok) {
+			setProgress(null)
+			return
+		}
+		const data = (await response.json()) as ProgressResponse
+		setProgress(data)
+	}, [microskill.slug])
 
 	useEffect(() => {
 		if (!supabaseConfigured()) return
@@ -120,24 +136,7 @@ export default function MicroskillExperience({ microskill }: { microskill: Micro
 				void loadProgress()
 			}
 		})
-	}, [microskill.slug])
-
-	useEffect(() => {
-		setCurrentPath(`${window.location.pathname}${window.location.search}`)
-	}, [])
-
-	async function loadProgress() {
-		const response = await fetch(
-			`/api/learn/progress?microskillSlug=${encodeURIComponent(microskill.slug)}`,
-			{ cache: 'no-store' }
-		)
-		if (!response.ok) {
-			setProgress(null)
-			return
-		}
-		const data = (await response.json()) as ProgressResponse
-		setProgress(data)
-	}
+	}, [loadProgress])
 
 	const completedCheckpointIds = useMemo(() => {
 		if (!progress) return new Set<string>()

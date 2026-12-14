@@ -27,7 +27,6 @@ const ResultCard = ({ result }: ResultCardProps) => {
 	const {
 		name,
 		nicknames,
-		matchType = 'Unknown',
 		matchScore,
 		century,
 		region,
@@ -43,9 +42,6 @@ const ResultCard = ({ result }: ResultCardProps) => {
 			</div>
 
 			<div className="text-sm text-gray-600 flex flex-wrap gap-4">
-				{/* <div>
-					<strong>Match Type:</strong> {matchType}
-				</div> */}
 				{matchScore !== undefined && (
 					<div className="w-full mt-2">
 						<div className="text-sm text-gray-500">Match Score:</div>

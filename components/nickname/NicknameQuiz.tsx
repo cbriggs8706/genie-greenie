@@ -285,14 +285,14 @@ const NicknameQuiz = () => {
 	}, [])
 
 	useEffect(() => {
-		if (playMode !== 'speed' || isQuizComplete || recordsLoading) return
+		if (playMode !== 'speed' || isQuizComplete || recordsLoading || filteredRecords.length < 2) return
 
 		const timer = window.setInterval(() => {
 			setTimeRemaining((current) => Math.max(current - 1, 0))
 		}, 1000)
 
 		return () => window.clearInterval(timer)
-	}, [playMode, isQuizComplete, recordsLoading])
+	}, [playMode, isQuizComplete, recordsLoading, filteredRecords.length])
 
 	const buildQuestion = useCallback(() => {
 		const activeRecords = filteredRecords
@@ -504,7 +504,7 @@ const NicknameQuiz = () => {
 						kind: 'free',
 						prompt: `Name one common nickname for "${baseRecord.name}".`,
 						answers: baseRecord.nicknames,
-						placeholder: 'Try a nickname like Liz or Betty',
+						placeholder: 'Enter a nickname',
 						hint: `Starts with "${titleCase(baseRecord.nicknames[0].charAt(0))}"`,
 						helperText: 'One valid nickname is enough.',
 					} satisfies QuizQuestion
@@ -519,7 +519,7 @@ const NicknameQuiz = () => {
 					kind: 'free',
 					prompt: `What formal name is "${nickname}" a nickname for?`,
 					answers: [baseRecord.name],
-					placeholder: 'Try a formal name like Elizabeth',
+					placeholder: 'Enter a formal name',
 					hint: `Starts with "${titleCase(baseRecord.name.charAt(0))}"`,
 					helperText: 'Give the matching formal name.',
 				} satisfies QuizQuestion
@@ -598,7 +598,7 @@ const NicknameQuiz = () => {
 
 	const handleFreeSubmit = (event: React.FormEvent<HTMLFormElement>) => {
 		event.preventDefault()
-		if (!currentQuestion) return
+		if (!currentQuestion || showAnswers) return
 
 		const guess = userInput.trim()
 		if (!guess) return
@@ -653,87 +653,56 @@ const NicknameQuiz = () => {
 				: 'border-green-700 text-sky-900 hover:bg-green-700 hover:text-white'
 		}`
 
-	if (recordsLoading) {
+	if (recordsLoading) return <LoadingSpinner title="Loading quiz questions…" />
+
+	if (!records.length) {
 		return (
-			<LoadingSpinner
-				title="Building the nickname garden..."
-				description="The quiz is pulling nickname families, metadata, and alternate game styles into one question bank."
-				tips={[
-					'This quiz can now switch between classic answers, multiple choice, true/false, odd-one-out, streaks, study rounds, and a daily challenge.',
-					'Century and region filters only use names whose records include those tags, so some combinations may have a smaller question pool.',
-					'If the nickname server was asleep, the initial load takes longer because the browser is preloading a wider set of records.',
-				]}
-			/>
+			<div role="alert" className="space-y-4 py-6 text-center">
+				<p>We couldn’t load the quiz questions.</p>
+				<button
+					type="button"
+					className={controlButtonClass(true)}
+					onClick={() => window.location.reload()}
+				>
+					Try again
+				</button>
+			</div>
 		)
 	}
 
 	return (
-		<div className="mx-auto mt-8 w-full max-w-4xl">
-			<div className="flex flex-col gap-6">
-				<div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-					<div>
-						<p className="font-Young_Serif text-sm uppercase tracking-[0.2em] text-sky-700">
-							Nickname Garden Challenge
-						</p>
-						<h2 className="mt-2 font-Young_Serif text-3xl text-sky-900 md:text-4xl">
-							Multiple ways to play the same nickname data
-						</h2>
-						<p className="mt-2 max-w-2xl text-sm text-sky-800 md:text-base">
-							Classic recall, multiple choice, true or false, odd-one-out,
-							streak, speed, study, and a daily seeded challenge all run off the
-							same nickname records.
-						</p>
-					</div>
-					<div className="grid grid-cols-2 gap-3 text-center md:grid-cols-4">
-						<div className="rounded-2xl border-2 border-green-700 px-4 py-3">
-							<p className="text-xs uppercase tracking-wide text-sky-700">
-								Score
-							</p>
-							<p className="font-Young_Serif text-3xl text-green-700">{score}</p>
-						</div>
-						<div className="rounded-2xl border-2 border-green-700 px-4 py-3">
-							<p className="text-xs uppercase tracking-wide text-sky-700">
-								Round
-							</p>
-							<p className="font-Young_Serif text-3xl text-green-700">
-								{Math.min(questionNumber, maxQuestions)}/{maxQuestions}
-							</p>
-						</div>
-						<div className="rounded-2xl border-2 border-green-700 px-4 py-3">
-							<p className="text-xs uppercase tracking-wide text-sky-700">
-								Streak
-							</p>
-							<p className="font-Young_Serif text-3xl text-green-700">
-								{currentStreak}
-							</p>
-						</div>
-						<div className="rounded-2xl border-2 border-green-700 px-4 py-3">
-							<p className="text-xs uppercase tracking-wide text-sky-700">
-								{playMode === 'speed' ? 'Time' : 'Best'}
-							</p>
-							<p className="font-Young_Serif text-3xl text-green-700">
-								{playMode === 'speed' ? timeLabel : bestStreak}
-							</p>
-						</div>
-					</div>
-				</div>
-
+		<div className="space-y-4 [overflow-wrap:anywhere]">
+			<div className="flex flex-col gap-4 rounded-xl border-2 border-green-700 bg-white p-4 shadow-lg sm:gap-6 sm:p-6">
 				<div>
-					<div className="mb-2 flex items-center justify-between text-xs uppercase tracking-wide text-sky-700">
-						<span>Quiz progress</span>
-						<span>{Math.round(progressPercent)}%</span>
+					<div className="mb-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm text-sky-800 sm:text-base">
+						<span>Question {Math.min(questionNumber, maxQuestions)} of {maxQuestions}</span>
+						<span>Score <strong>{score}</strong></span>
+						{playMode === 'speed' ? (
+							<span className="font-semibold tabular-nums">Time {timeLabel}</span>
+						) : (
+							<span>Streak <strong>{currentStreak}</strong> · Best <strong>{bestStreak}</strong></span>
+						)}
 					</div>
-					<div className="h-3 rounded-full bg-white/70">
+					<div
+						role="progressbar"
+						aria-label="Quiz progress"
+						aria-valuenow={Math.round(progressPercent)}
+						className="h-2 rounded-full bg-green-100"
+					>
 						<div
-							className="h-3 rounded-full bg-green-700 transition-all duration-300"
+							className="h-full rounded-full bg-green-700 transition-[width] duration-300"
 							style={{ width: `${progressPercent}%` }}
 						/>
 					</div>
 				</div>
 
-				<div className="space-y-4 rounded-3xl border border-white/60 bg-white/35 p-4 backdrop-blur-sm">
+				<details className="text-sky-900">
+					<summary className="mx-auto w-fit cursor-pointer py-2 text-sm font-semibold text-green-700">
+						Quiz settings
+					</summary>
+					<p className="mb-3 text-center text-sm">Changing a mode or filter restarts the quiz.</p>
 					<div>
-						<p className="mb-2 text-xs uppercase tracking-[0.2em] text-sky-700">
+						<p className="mb-2 mt-4 text-sm font-medium text-sky-800">
 							Prompt style
 						</p>
 						<div className="flex flex-wrap gap-2">
@@ -744,6 +713,7 @@ const NicknameQuiz = () => {
 							].map((option) => (
 								<button
 									key={option.id}
+									aria-pressed={promptMode === option.id}
 									className={controlButtonClass(promptMode === option.id)}
 									onClick={() => {
 										setPromptMode(option.id as QuizMode)
@@ -758,18 +728,19 @@ const NicknameQuiz = () => {
 					</div>
 
 					<div>
-						<p className="mb-2 text-xs uppercase tracking-[0.2em] text-sky-700">
+						<p className="mb-2 mt-4 text-sm font-medium text-sky-800">
 							Answer style
 						</p>
 						<div className="flex flex-wrap gap-2">
 							{[
-								{ id: 'free', label: 'Classic' },
+								{ id: 'free', label: 'Type an answer' },
 								{ id: 'multipleChoice', label: 'Multiple choice' },
 								{ id: 'trueFalse', label: 'True / false' },
 								{ id: 'oddOneOut', label: 'Odd one out' },
 							].map((option) => (
 								<button
 									key={option.id}
+									aria-pressed={answerMode === option.id}
 									className={controlButtonClass(answerMode === option.id)}
 									onClick={() => {
 										setAnswerMode(option.id as AnswerMode)
@@ -784,7 +755,7 @@ const NicknameQuiz = () => {
 					</div>
 
 					<div>
-						<p className="mb-2 text-xs uppercase tracking-[0.2em] text-sky-700">
+						<p className="mb-2 mt-4 text-sm font-medium text-sky-800">
 							Play style
 						</p>
 						<div className="flex flex-wrap gap-2">
@@ -797,6 +768,7 @@ const NicknameQuiz = () => {
 							].map((option) => (
 								<button
 									key={option.id}
+									aria-pressed={playMode === option.id}
 									className={controlButtonClass(playMode === option.id)}
 									onClick={() => {
 										setPlayMode(option.id as PlayMode)
@@ -810,13 +782,13 @@ const NicknameQuiz = () => {
 						</div>
 					</div>
 
-					<div className="grid gap-3 md:grid-cols-4">
+					<div className="mt-4 grid gap-3 sm:grid-cols-2">
 						<label className="flex flex-col gap-2 text-sm text-sky-900">
 							<span className="text-xs uppercase tracking-[0.2em] text-sky-700">
 								Difficulty
 							</span>
 							<select
-								className="rounded-2xl border-2 border-green-700 bg-white/70 px-3 py-2"
+								className="w-full min-w-0 rounded-lg border-2 border-green-700 bg-white px-3 py-2 text-base"
 								value={difficulty}
 								onChange={(event) => {
 									setDifficulty(event.target.value as Difficulty)
@@ -835,7 +807,7 @@ const NicknameQuiz = () => {
 								Century
 							</span>
 							<select
-								className="rounded-2xl border-2 border-green-700 bg-white/70 px-3 py-2"
+								className="w-full min-w-0 rounded-lg border-2 border-green-700 bg-white px-3 py-2 text-base"
 								value={centuryFilter}
 								onChange={(event) => {
 									setCenturyFilter(event.target.value as CenturyFilter)
@@ -844,7 +816,7 @@ const NicknameQuiz = () => {
 							>
 								{centuryOptions.map((option) => (
 									<option key={option} value={option}>
-										{option === 'Any' ? 'Any century' : `${option}th century`}
+										{option === 'Any' ? 'Any century' : option === '21' ? '21st century' : `${option}th century`}
 									</option>
 								))}
 							</select>
@@ -855,7 +827,7 @@ const NicknameQuiz = () => {
 								Region
 							</span>
 							<select
-								className="rounded-2xl border-2 border-green-700 bg-white/70 px-3 py-2"
+								className="w-full min-w-0 rounded-lg border-2 border-green-700 bg-white px-3 py-2 text-base"
 								value={regionFilter}
 								onChange={(event) => {
 									setRegionFilter(event.target.value as RegionFilter)
@@ -870,33 +842,29 @@ const NicknameQuiz = () => {
 							</select>
 						</label>
 
-						<label className="flex items-end gap-3 rounded-2xl border-2 border-green-700 bg-white/50 px-4 py-3 text-sm text-sky-900">
+						<label className="flex items-center gap-3 self-end py-3 text-sm text-sky-900">
 							<input
 								type="checkbox"
 								checked={showHints}
 								onChange={(event) => setShowHints(event.target.checked)}
 							/>
-							<span>Show hints in classic mode</span>
+							<span>Allow hints for typed answers</span>
 						</label>
 					</div>
-				</div>
+				</details>
 
-				{filteredRecords.length === 0 && (
+				{filteredRecords.length < 2 && (
 					<div className="rounded-2xl border-2 border-orange bg-orange/10 px-4 py-3 text-sky-900">
-						No nickname records matched that difficulty, century, and region
-						combination. Try widening the filters.
+						The quiz needs at least two names. Choose a wider range in Quiz settings.
 					</div>
 				)}
 
 				{!isQuizComplete && currentQuestion && (
 					<>
 						<section className="text-center">
-							<p className="text-sm uppercase tracking-[0.18em] text-sky-700">
-								Current challenge
-							</p>
-							<p className="mt-3 font-Young_Serif text-3xl text-sky-900 md:text-5xl">
+							<h2 className="text-balance font-Young_Serif text-2xl leading-snug text-sky-900 sm:text-3xl sm:leading-snug">
 								{currentQuestion.prompt}
-							</p>
+							</h2>
 							{currentQuestion.statement && (
 								<p className="mt-4 text-lg text-sky-800 md:text-2xl">
 									{currentQuestion.statement}
@@ -917,13 +885,16 @@ const NicknameQuiz = () => {
 								<input
 									type="text"
 									value={userInput}
+									aria-label={currentQuestion.prompt}
+									disabled={showAnswers}
 									onChange={(event) => setUserInput(event.target.value)}
-									className="min-h-14 flex-1 rounded-2xl border-2 border-green-700 bg-white/70 px-4 py-3 text-lg text-sky-900 outline-none transition placeholder:text-sky-500 focus:border-sky-800"
+									className="min-h-14 w-full min-w-0 md:flex-1 rounded-2xl border-2 border-green-700 bg-white/70 px-4 py-3 text-lg text-sky-900 outline-none transition placeholder:text-sky-700 focus:border-sky-800"
 									placeholder={currentQuestion.placeholder}
 								/>
 								<button
 									type="submit"
-									className="min-h-14 rounded-2xl bg-green-700 px-6 py-3 font-semibold text-white transition hover:bg-green-500 md:min-w-64"
+									disabled={showAnswers}
+									className="min-h-14 rounded-2xl bg-green-700 px-6 py-3 font-semibold text-white transition hover:bg-green-500 disabled:opacity-60 md:shrink-0"
 								>
 									Check My Guess
 								</button>

@@ -1,3 +1,4 @@
+import animate from 'tailwindcss-animate'
 import type { Config } from 'tailwindcss'
 
 const config: Config = {
@@ -18,8 +19,8 @@ const config: Config = {
 		},
 		extend: {
 			fontFamily: {
-				inter: ['var(--inter)'],
-				Young_Serif: ['var(--young)'],
+				inter: ['"Inter Variable"', 'sans-serif'],
+				Young_Serif: ['"Young Serif"', 'serif'],
 			},
 			gridTemplateColumns: {
 				'16': 'repeat(16, minmax(0, 1fr))',
@@ -87,6 +88,6 @@ const config: Config = {
 			},
 		},
 	},
-	plugins: [require('tailwindcss-animate')],
+	plugins: [animate],
 }
 export default config
